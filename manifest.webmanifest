@@ -1,0 +1,10 @@
+{
+ "id": "./", "name":"데일리 예측", "short_name":"데일리 예측",
+ "lang":"ko-KR", "start_url":"./", "scope":"./", "display":"standalone",
+ "theme_color":"#5b4633","background_color":"#f5efe6",
+ "icons":[
+  {"src":"./icon-192.png","type":"image/png","sizes":"192x192","purpose":"any"},
+  {"src":"./icon-512.png","type":"image/png","sizes":"512x512","purpose":"any"},
+  {"src":"./icon-maskable.png","type":"image/png","sizes":"512x512","purpose":"maskable"}
+ ]
+}

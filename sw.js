@@ -1,0 +1,21 @@
+'use strict'
+// Exact allowlist of shell assets. Auth, destination and data never enter this cache.
+const key='bagely-launcher-v2-'+self.registration.scope
+const files=['./','./index.html','./style.css','./start.js','./manifest.webmanifest','./Rubik-Bold.woff2','./icon-180.png','./icon-192.png','./icon-512.png','./icon-maskable.png']
+const paths=new Set(files.map(path=>new URL(path,self.registration.scope).href))
+self.addEventListener('install',e=>e.waitUntil(caches.open(key).then(c=>c.addAll(files)).then(()=>self.skipWaiting())))
+self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()))
+self.addEventListener('fetch',event=>{
+ const req=event.request
+ if(req.method!=='GET'||!paths.has(req.url))return
+ event.respondWith((async()=>{
+  const cache=await caches.open(key)
+  try{
+   const r=await fetch(req,{cache:'no-store'})
+   if(r.ok&&!r.redirected&&r.type==='basic'&&r.url===req.url)await cache.put(req,r.clone())
+   return r
+  }catch{
+   return await cache.match(req)||Response.error()
+  }
+ })())
+})
