@@ -6,13 +6,24 @@
 <meta name="theme-color" content="#5b4633">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src 'self' about:; worker-src blob:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'self' https://script.google.com https://script.googleusercontent.com">
 <link rel="icon" type="image/png" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./icon-180.png">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="stylesheet" href="./style.css">
 <title>데일리 예측</title>
-<script src="./start.js" defer></script>
+<style>
+.hero{padding:23px 25px 24px}h1{margin:14px 0 5px}.hero p{font-size:14px}
+label{font-size:15px;font-weight:700}.field{display:flex;align-items:center;gap:6px;border:1px solid #c9b6a5;background:white;border-radius:12px;margin-top:9px;padding-right:4px}
+.field:focus-within{outline:2px solid #936446}
+input{width:100%;min-width:0;font-size:19px;letter-spacing:.14em;border:0;outline:0;background:transparent;padding:14px}
+input::placeholder{font-size:16px;letter-spacing:0;color:#807368}
+#reveal{width:auto;min-width:54px;min-height:44px;padding:4px;font-size:14px;border:none;margin:0}
+#info{font-size:14px;margin-top:10px;color:#824028}#info:empty{display:none}
+#go{justify-content:center}button:disabled{opacity:.62;cursor:wait}
+body.open{display:block;overflow:hidden;padding:0}iframe{position:fixed;inset:0;display:block;width:100%;height:100%;border:none;background:#fff}
+@media(max-height:680px){body{padding:14px}header{margin-bottom:14px}.hero{padding:15px 20px}.hero p{display:none}h1{margin:8px 0 0}.content{padding:18px 20px}}
+</style>
 </head>
 <body>
 <main>
@@ -23,15 +34,126 @@
 <p>매출 예측을 확인하고 반죽·진열·추가생산·폐기 수량을 기록하세요.</p>
 </section>
 <section class="content">
-<p id="info" role="status">연결 상태를 확인하고 있어요.</p>
-<a id="go" class="main" hidden rel="noreferrer noopener">매장 앱 열기 <span aria-hidden="true">↗</span></a>
+<form id="signin" method="post" autocomplete="off">
+<label for="pin">매장 비밀번호</label>
+<div class="field">
+<input type="password" inputmode="numeric" autocomplete="off" id="pin" required pattern="[0-9]{6}" maxlength="6" placeholder="숫자 6자리">
+<button type="button" id="reveal" aria-label="비밀번호 보기">보기</button>
+</div>
+<p id="info" role="status"></p>
+<button type="submit" class="main" id="go" disabled>들어가기</button>
+</form>
 <button id="install" hidden>홈 화면에 추가</button>
 <details id="help"><summary>홈 화면에서 바로 열려면</summary>
 <p><b>갤럭시</b> <br>Chrome에서 오른쪽 위 ⋮ 메뉴를 열고 ‘홈 화면에 추가’ 또는 ‘설치’를 선택하세요.</p>
 <p><b>아이폰</b> <br>Safari에서 공유 버튼을 누르고 ‘홈 화면에 추가’를 선택하세요.</p>
-<p>매장 비밀번호는 앱을 연 뒤에 입력하세요. 공용 기기에서는 업무를 마치고 로그아웃해 주세요.</p>
+<p>구글 계정은 필요하지 않습니다. 공용 기기에서는 업무를 마치고 로그아웃해 주세요.</p>
 </details>
 </section>
 <footer><span>BAGELY</span> · 매장 운영용</footer>
 </main>
+<script>
+(()=>{
+'use strict'
+if(window.top!==window.self){document.body.replaceChildren();return}
+const endpoint='https://script.google.com/macros/s/AKfycbx_yT85Lkqr7Ud_exjtDq43IU5eL33IHCgj21V_zoJpULOP8NZJRe2bDz0HrhG4w6-gYA/exec'
+const el=id=>document.getElementById(id),pin=el('pin'),go=el('go'),info=el('info'),main=document.querySelector('main')
+let session='',expiry=0,epoch=0,frame,timer,busy=false
+const reason='인터넷 연결을 확인하고 다시 시도해 주세요.'
+async function call(op,params={}){
+  const ctrl=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),60000)
+  try{
+    const res=await fetch(endpoint,{method:'POST',mode:'cors',credentials:'omit',
+      cache:'no-store',referrerPolicy:'no-referrer',redirect:'follow',signal:ctrl.signal,
+      keepalive:op==='logout',headers:{'Content-Type':'text/plain;charset=UTF-8'},
+      body:JSON.stringify({v:1,op,...params})})
+    if(!res.ok)throw Error(reason)
+    const r=await res.json()
+    if(r.ok!==true)throw Error(r.reason==='LOCKED'?'LOCKED':/^[가-힣]/.test(r.reason)?r.reason:reason)
+    return r.value
+  }finally{clearTimeout(timeout)}
+}
+function mask(hide){
+  pin.type=hide?'password':'text'
+  el('reveal').textContent=hide?'보기':'숨기기'
+  el('reveal').setAttribute('aria-label','비밀번호 '+el('reveal').textContent)
+}
+function state(wait){
+  busy=wait
+  go.disabled=wait||!navigator.onLine
+  pin.disabled=el('reveal').disabled=wait
+  go.textContent=wait?'확인 중…':'들어가기'
+  if(!navigator.onLine)info.textContent=reason
+}
+function lock(message){
+  epoch++;clearTimeout(timer)
+  const prev=session
+  session='';expiry=0
+  if(frame){frame.remove();frame=null}
+  if(prev)call('logout',{token:prev}).catch(()=>{})
+  document.body.classList.remove('open');main.hidden=false
+  pin.value='';mask(true);info.textContent=typeof message==='string'?message:'';state(false)
+}
+window.lockStore=lock
+const expired=()=>lock('접속 시간이 끝났어요. 다시 들어가 주세요.')
+async function verify(){
+  if(!session)return
+  if(Date.now()>=expiry)return expired()
+  const id=epoch
+  try{await call('check',{token:session})}catch(e){if(id===epoch&&e.message==='LOCKED')expired()}
+}
+window.bagelyBridge={get run(){
+  const id=epoch
+  let ok=()=>{},fail=()=>{}
+  function send(op,data){
+    if(!session||id!==epoch)return
+    if(Date.now()>=expiry)return expired()
+    call(op,{token:session,data}).then(r=>{if(id===epoch)ok(r)},err=>{
+      if(id!==epoch)return
+      if(err.message==='LOCKED')expired()
+      else fail(Error(/^[가-힣]/.test(err.message)?err.message:reason))
+    })
+  }
+  return {withSuccessHandler(fn){ok=fn;return this},withFailureHandler(fn){fail=fn;return this},
+    loadBagely(){send('loadBagely')},forecastStamp(){send('forecastStamp')},
+    saveStoreEntry(batch){send('saveStoreEntry',batch)}}
+}}
+el('reveal').onclick=()=>mask(pin.type!=='password')
+pin.oninput=()=>{pin.value=pin.value.replace(/[^0-9]/g,'');info.textContent=''}
+el('signin').onsubmit=async e=>{
+  e.preventDefault()
+  if(go.disabled||!/^\d{6}$/.test(pin.value))return
+  const id=++epoch
+  state(true);info.textContent='';mask(true)
+  try{
+    const r=await call('login',{pin:pin.value})
+    if(id!==epoch){if(r.token)call('logout',{token:r.token}).catch(()=>{});return}
+    pin.value=''
+    if(r.error){
+      info.textContent=r.error==='wait'?'시도가 많아요. 5분 후 다시 시도해 주세요.':r.error==='setup'?'관리자에게 비밀번호 설정을 요청해 주세요.':'매장 비밀번호를 확인해 주세요.'
+      state(false);pin.focus();return
+    }
+    if(!/^[a-f0-9]{64}$/.test(r.token)||typeof r.html!=='string'||!r.html)throw Error()
+    session=r.token;expiry=Date.now()+21600000;timer=setTimeout(expired,21600000)
+    frame=document.createElement('iframe');frame.title='BAGELY 매장 선택';frame.srcdoc=r.html
+    main.hidden=true;document.body.classList.add('open');document.body.append(frame)
+  }catch(err){if(id===epoch)lock(reason)}
+}
+window.addEventListener('pagehide',()=>lock())
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)verify();else mask(true)})
+setInterval(verify,300000)
+window.addEventListener('offline',()=>state(busy))
+window.addEventListener('online',()=>{info.textContent='';state(busy);verify()})
+state(false)
+let invitation
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();invitation=e;el('install').hidden=false})
+el('install').onclick=async()=>{
+  if(!invitation)return
+  const event=invitation;invitation=null;el('install').hidden=true
+  try{await event.prompt();await event.userChoice}catch{el('help').open=true}
+}
+window.addEventListener('appinstalled',()=>{el('install').hidden=true;invitation=null})
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{el('help').open=true})
+})()
+</script>
 </body></html>
