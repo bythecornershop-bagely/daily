@@ -49,6 +49,7 @@ body.open{display:block;overflow:hidden;padding:0}iframe{position:fixed;inset:0;
 <input type="password" inputmode="numeric" autocomplete="off" id="pin" required pattern="[0-9]{6}" maxlength="6" placeholder="숫자 6자리">
 <button type="button" id="reveal" aria-label="비밀번호 보기">보기</button>
 </div>
+<label style="display:flex;gap:9px;align-items:center;text-align:left;min-height:44px;margin:6px 0 0;font-size:14px;font-weight:600;cursor:pointer"><input id="keepToday" type="checkbox" autocomplete="off" style="width:18px;height:18px;min-height:0;padding:0;margin:0;accent-color:#674d37;flex:none">이 기기에서 오늘 23:59까지 로그인 유지</label>
 <p id="info" role="status"></p>
 <button type="submit" class="main" id="go" disabled>들어가기</button>
 </form>
@@ -61,7 +62,65 @@ body.open{display:block;overflow:hidden;padding:0}iframe{position:fixed;inset:0;
 if(window.top!==window.self){document.body.replaceChildren();return}
 const endpoint='https://script.google.com/macros/s/AKfycbx_yT85Lkqr7Ud_exjtDq43IU5eL33IHCgj21V_zoJpULOP8NZJRe2bDz0HrhG4w6-gYA/exec'
 const el=id=>document.getElementById(id),pin=el('pin'),go=el('go'),info=el('info'),main=document.querySelector('main')
-let session='',expiry=0,epoch=0,frame,timer,busy=false
+// The PIN, app HTML and store data never enter this database.
+function dayLogin(scope){
+  const name='bagely-day-'+scope+'-v1'
+  const check=document.getElementById('keepToday')
+  let active='',channel
+  try{channel=new BroadcastChannel(name)}catch{}
+  function access(action){
+    return new Promise((resolve,reject)=>{
+      let failed=false
+      const fail=()=>{failed=true;reject(Error('storage'))}
+      const req=indexedDB.open(name,1)
+      req.onupgradeneeded=()=>req.result.createObjectStore('current')
+      req.onerror=req.onblocked=fail
+      req.onsuccess=()=>{
+        const db=req.result
+        if(failed){db.close();return}
+        try{
+          const tx=db.transaction('current','readwrite'),store=tx.objectStore('current')
+          let result
+          tx.oncomplete=()=>resolve(result)
+          tx.onabort=tx.onerror=fail
+          const read=store.get('day')
+          read.onsuccess=()=>{result=read.result;action?.(store,result)}
+        }catch{fail()}finally{db.close()}
+      }
+    })
+  }
+  async function clear(id){
+    if(!id)return
+    if(active===id)active=''
+    try{channel?.postMessage(id)}catch{}
+    await access((s,v)=>{if(v?.id===id)s.delete('day')})
+  }
+  async function save(r){
+    if(!r.remembered||!Number.isSafeInteger(r.expires)||r.expires<=Date.now())throw Error('expired')
+    const key=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt'])
+    const iv=crypto.getRandomValues(new Uint8Array(12))
+    const data=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(r.token))
+    const id=crypto.randomUUID()
+    await access(s=>s.put({id,key,iv,data,expires:r.expires},'day'))
+    active=id
+  }
+  async function read(){
+    const row=await access()
+    if(!row)return
+    if(Date.now()>=row.expires){await clear(row.id);return}
+    try{
+      const bytes=await crypto.subtle.decrypt({name:'AES-GCM',iv:row.iv},row.key,row.data)
+      const token=new TextDecoder().decode(bytes)
+      if(!/^[a-f0-9]{64}$/.test(token))throw Error('invalid')
+      active=row.id
+      return token
+    }catch{await clear(row.id)}
+  }
+  return {check,read,save,forget(){check.checked=false;return clear(active).catch(()=>{})},
+    onExit(fn){if(channel)channel.onmessage=e=>{if(active&&e.data===active){active='';fn()}}}}
+}
+const daily=dayLogin('mobile')
+let session='',expiry=0,epoch=0,frame,timer,busy=false,kept=false
 const reason='인터넷 연결을 확인하고 다시 시도해 주세요.'
 async function call(op,params={}){
   const ctrl=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),60000)
@@ -85,10 +144,12 @@ function state(wait){
   busy=wait
   go.disabled=wait||!navigator.onLine
   pin.disabled=el('reveal').disabled=wait
+  daily.check.disabled=wait
   go.textContent=wait?'확인 중…':'들어가기'
   if(!navigator.onLine)info.textContent=reason
 }
 function lock(message){
+  kept=false;daily.forget()
   epoch++;clearTimeout(timer)
   const prev=session
   session='';expiry=0
@@ -98,6 +159,7 @@ function lock(message){
   pin.value='';mask(true);info.textContent=typeof message==='string'?message:'';state(false)
 }
 window.lockStore=lock
+daily.onExit(()=>lock('로그아웃되었습니다.'))
 const expired=()=>lock('접속 시간이 끝났어요. 다시 들어가 주세요.')
 async function verify(){
   if(!session)return
@@ -123,31 +185,66 @@ window.bagelyBridge={get run(){
 }}
 el('reveal').onclick=()=>mask(pin.type!=='password')
 pin.oninput=()=>{pin.value=pin.value.replace(/[^0-9]/g,'');info.textContent=''}
+function showStore(r){
+  if(!/^[a-f0-9]{64}$/.test(r.token)||typeof r.html!=='string'||!r.html||!Number.isSafeInteger(r.expires))throw Error()
+  session=r.token;expiry=r.expires;kept=r.remembered===true
+  if(expiry<=Date.now())return expired()
+  timer=setTimeout(expired,expiry-Date.now())
+  frame=document.createElement('iframe');frame.title='BAGELY 매장 선택';frame.srcdoc=r.html
+  main.hidden=true;document.body.classList.add('open');document.body.append(frame)
+}
+async function restoreDay(){
+  if(busy||session)return
+  const id=++epoch
+  state(true)
+  try{
+    const token=await daily.read()
+    if(!token||id!==epoch)return
+    info.textContent='오늘 로그인 확인 중…'
+    const r=await call('resume',{token})
+    if(id===epoch&&r.token===token&&r.remembered===true)showStore(r)
+  }catch(e){
+    if(id!==epoch)return
+    if(e.message==='LOCKED')expired()
+    else if(info.textContent==='오늘 로그인 확인 중…')info.textContent=reason
+    else {daily.check.disabled=true;daily.check.parentElement.hidden=true}
+  }finally{if(id===epoch)state(false)}
+}
 el('signin').onsubmit=async e=>{
   e.preventDefault()
   if(go.disabled||!/^\d{6}$/.test(pin.value))return
   const id=++epoch
   state(true);info.textContent='';mask(true)
   try{
-    const r=await call('login',{pin:pin.value})
+    const r=await call('login',{pin:pin.value,remember:daily.check.checked})
     if(id!==epoch){if(r.token)call('logout',{token:r.token}).catch(()=>{});return}
     pin.value=''
     if(r.error){
       info.textContent=r.error==='wait'?'시도가 많아요. 5분 후 다시 시도해 주세요.':r.error==='setup'?'관리자에게 비밀번호 설정을 요청해 주세요.':'매장 비밀번호를 확인해 주세요.'
       state(false);pin.focus();return
     }
-    if(!/^[a-f0-9]{64}$/.test(r.token)||typeof r.html!=='string'||!r.html)throw Error()
-    session=r.token;expiry=Date.now()+21600000;timer=setTimeout(expired,21600000)
-    frame=document.createElement('iframe');frame.title='BAGELY 매장 선택';frame.srcdoc=r.html
-    main.hidden=true;document.body.classList.add('open');document.body.append(frame)
+    if(r.remembered){
+      try{await daily.save(r)}catch{
+        call('logout',{token:r.token}).catch(()=>{})
+        lock('이 기기에서는 로그인 유지가 어렵습니다. 체크를 해제하고 다시 로그인해 주세요.');return
+      }
+    }else await daily.forget()
+    if(id===epoch)showStore(r)
   }catch(err){if(id===epoch)lock(reason)}
 }
-window.addEventListener('pagehide',()=>lock())
+window.addEventListener('pagehide',()=>{
+  if(!kept&&!busy)return lock()
+  epoch++;clearTimeout(timer);session='';expiry=0;kept=false
+  if(frame){frame.remove();frame=null}
+  document.body.classList.remove('open');main.hidden=false;pin.value='';mask(true);state(false)
+})
+window.addEventListener('pageshow',e=>{if(e.persisted)restoreDay()})
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)verify();else mask(true)})
 setInterval(verify,300000)
 window.addEventListener('offline',()=>state(busy))
-window.addEventListener('online',()=>{info.textContent='';state(busy);verify()})
+window.addEventListener('online',()=>{info.textContent='';state(busy);if(session)verify();else if(!pin.value)restoreDay()})
 state(false)
+restoreDay()
 const install=el('install'),help=el('help')
 let invitation
 if(window.matchMedia('(display-mode: standalone)').matches||navigator.standalone)install.hidden=true
