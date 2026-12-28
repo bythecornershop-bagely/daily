@@ -1,7 +1,7 @@
 {
- "id": "./", "name":"데일리 예측", "short_name":"데일리 예측",
+ "id": "./", "name":"BAGELY 통합 관리 프로그램", "short_name":"BAGELY 통합관리",
  "lang":"ko-KR", "start_url":"./", "scope":"./", "display":"standalone",
- "theme_color":"#5b4633","background_color":"#f5efe6",
+ "theme_color":"#733626","background_color":"#f6efe6",
  "icons":[
   {"src":"./icon-192.png","type":"image/png","sizes":"192x192","purpose":"any"},
   {"src":"./icon-512.png","type":"image/png","sizes":"512x512","purpose":"any"},
