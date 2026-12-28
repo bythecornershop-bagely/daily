@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#5b4633">
+<meta name="theme-color" content="#733626">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src 'self' about:; worker-src 'self' blob:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'self' https://script.google.com https://script.googleusercontent.com">
@@ -11,7 +11,8 @@
 <link rel="apple-touch-icon" href="./icon-180.png">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="stylesheet" href="./style.css">
-<title>데일리 예측</title>
+<meta name="apple-mobile-web-app-title" content="BAGELY 통합관리">
+<title>BAGELY 통합 관리 프로그램</title>
 <style>
 .hero{padding:23px 25px 24px}h1{margin:14px 0 5px}.hero p{font-size:14px}
 label{font-size:15px;font-weight:700}.field{display:flex;align-items:center;gap:6px;border:1px solid #c9b6a5;background:white;border-radius:12px;margin-top:9px;padding-right:4px}
@@ -26,17 +27,32 @@ input::placeholder{font-size:16px;letter-spacing:0;color:#807368}
 body.open{display:block;overflow:hidden;padding:0}iframe{position:fixed;inset:0;display:block;width:100%;height:100%;border:none;background:#fff}
 @media(max-height:680px){body{padding:14px}header{margin-bottom:14px}.hero{padding:15px 20px}.hero p{display:none}h1{margin:8px 0 0}.content{padding:18px 20px}}
 .logo,.branch,footer,footer span{color:#000}
+
+.bglIntro{border-radius:23px 23px 0 0;padding:27px 27px 25px;text-align:left;color:#fff8ed;background:#733626;isolation:isolate;position:relative;overflow:hidden;letter-spacing:-.035em}
+.bglIntro .bglWord{font:700 38px/1.06 Rubik,Arial,sans-serif;letter-spacing:-.05em;color:#fff9ee}
+.bglIntro h1{font-weight:700;font-family:inherit;font-size:21px;line-height:1.45;color:inherit;margin:5px 0 14px;letter-spacing:-.045em}
+.bglIntro p{font-size:13px;font-weight:500;margin:0;color:#ffdbc4;line-height:1.45}
+.bglIntro .bglArt{width:35%;position:absolute;right:2%;top:50%;transform:translateY(-50%);color:#f2bb8e;z-index:-1}
+#signin{margin:0}#signin label{font-size:15px;color:#3c2b24;text-align:left}#signin .bglTip{display:block;color:#806b60;text-align:left;font-size:12px;font-weight:400;margin:-3px 0 4px 27px}#signin #keepToday{accent-color:#813e29!important}#signin #go{display:flex;align-items:center;justify-content:center;min-height:52px;border:none;font:inherit;font-size:16px;font-weight:700;background:#743524;color:#fffaf2;width:100%;border-radius:13px;margin:20px 0 0}#signin #go:hover{background:#582619}
+#install,#appDownload{margin:8px 0 0;border:0;background:transparent;color:#713e2b;font-size:14px;font-weight:600;min-height:45px}#install:hover,#appDownload:hover{background:#faf3ec}#install svg,#appDownload svg{width:17px;height:17px}
+@media(max-width:385px){.bglIntro{padding:22px 19px}.bglIntro .bglWord{font-size:33px}.bglIntro h1{font-size:19px}.bglIntro .bglArt{right:0;width:32%}.bglIntro p{font-size:12px}}
+:root{background:#f6efe6}body:not(.open){padding:24px 16px}main{width:min(100%,416px);background:#fffdf9;border-radius:24px;box-shadow:0 12px 44px #66301210;border:1px solid #e8dcca;overflow:hidden}.content{padding:25px 26px 10px;background:#fffdf9;box-shadow:none}#help{margin:0}#install{padding:0}#pin{min-height:53px}.field{margin-top:7px}#signin{letter-spacing:-.03em}#signin .bglTip[hidden]{display:none}@media(max-width:385px){.content{padding:22px 18px 10px}}
 </style>
 </head>
 <body>
 <main>
-<header><span class="logo">BAGELY</span></header>
-<section class="hero">
-<div class="mark">DAILY FORECAST</div>
-<h1>데일리 예측</h1>
-<p>매출 예측을 확인하고 반죽·진열·추가생산·폐기 수량을 기록하세요.</p>
-</section>
+<div class="bglIntro"><span class="bglWord">BAGELY</span><h1 aria-label="BAGELY 통합 관리 프로그램">통합 관리 프로그램</h1><p>데일리 예측 · 일일보고 · 발주</p><svg class="bglArt" viewBox="0 0 148 132" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(-21 74 70)"><path d="M22 59C17 83 29 109 70 111C104 114 130 96 128 67L126 55M22 60C23 36 49 23 77 24C105 23 128 37 126 59C124 82 99 96 66 94C38 93 21 78 22 60Z"/><path d="M56 59C54 51 64 46 77 46C99 47 101 64 80 67C68 69 58 65 56 59ZM59 63Q77 52 92 62M31 77Q38 88 56 92M35 92l5 4m5 2 3 2M41 48l4-3m8-6 5 1m8-6 2 4m13-6 4 2m11 3 4-1m3 11 3-4m10 11-4 1m-9 9 3 3m7 2-4 2m-18 7 4-3m-22 4 4 2m-14-6-4 3m-19-7 5 2m-9-11 3-3m7 2 1 4"/></g><path d="M19 19v16m-8-8h16M123 97v20m-10-10h20M108 116v8m-4-4h8"/></svg></div>
 <section class="content">
+<form id="signin" method="post" autocomplete="off">
+<label for="pin">매장 비밀번호</label>
+<div class="field">
+<input type="password" inputmode="numeric" autocomplete="off" id="pin" required pattern="[0-9]{6}" maxlength="6" placeholder="숫자 6자리">
+<button type="button" id="reveal" aria-label="비밀번호 보기">보기</button>
+</div>
+<label style="display:flex;gap:9px;align-items:center;text-align:left;min-height:44px;margin:6px 0 0;font-size:14px;font-weight:600;cursor:pointer"><input id="keepToday" type="checkbox" autocomplete="off" style="width:18px;height:18px;min-height:0;padding:0;margin:0;accent-color:#674d37;flex:none">이 기기에서 24시간 로그인 유지</label><small class="bglTip">공용 기기에서는 체크하지 마세요.</small>
+<p id="info" role="status"></p>
+<button type="submit" class="main" id="go" disabled>들어가기</button>
+</form>
 <button type="button" id="install" aria-controls="help" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>앱 다운로드</button>
 <div id="help" hidden>
 <p><b>안드로이드</b> · Chrome의 ⋮ 메뉴에서 ‘홈 화면에 추가’를 누른 뒤 ‘설치’를 선택하세요.</p>
@@ -44,18 +60,9 @@ body.open{display:block;overflow:hidden;padding:0}iframe{position:fixed;inset:0;
 <p><b>PC</b> · Chrome 또는 Edge 주소창의 설치 아이콘을 선택하세요.</p>
 <p>카카오톡 등에서 열었다면 기본 브라우저로 열어 주세요.</p>
 </div>
-<form id="signin" method="post" autocomplete="off">
-<label for="pin">매장 비밀번호</label>
-<div class="field">
-<input type="password" inputmode="numeric" autocomplete="off" id="pin" required pattern="[0-9]{6}" maxlength="6" placeholder="숫자 6자리">
-<button type="button" id="reveal" aria-label="비밀번호 보기">보기</button>
-</div>
-<label style="display:flex;gap:9px;align-items:center;text-align:left;min-height:44px;margin:6px 0 0;font-size:14px;font-weight:600;cursor:pointer"><input id="keepToday" type="checkbox" autocomplete="off" style="width:18px;height:18px;min-height:0;padding:0;margin:0;accent-color:#674d37;flex:none">이 기기에서 오늘 23:59까지 로그인 유지</label>
-<p id="info" role="status"></p>
-<button type="submit" class="main" id="go" disabled>들어가기</button>
-</form>
+
 </section>
-<footer><span>BAGELY</span> · 매장 운영용</footer>
+
 </main>
 <script>
 (()=>{
@@ -191,7 +198,7 @@ function showStore(r){
   session=r.token;expiry=r.expires;kept=r.remembered===true
   if(expiry<=Date.now())return expired()
   timer=setTimeout(expired,expiry-Date.now())
-  frame=document.createElement('iframe');frame.title='BAGELY 매장 선택';frame.srcdoc=r.html
+  frame=document.createElement('iframe');frame.title='BAGELY 통합 관리 프로그램';frame.srcdoc=r.html
   main.hidden=true;document.body.classList.add('open');document.body.append(frame)
 }
 async function restoreDay(){
@@ -201,13 +208,13 @@ async function restoreDay(){
   try{
     const token=await daily.read()
     if(!token||id!==epoch)return
-    info.textContent='오늘 로그인 확인 중…'
+    info.textContent='로그인 확인 중…'
     const r=await call('resume',{token})
     if(id===epoch&&r.token===token&&r.remembered===true)showStore(r)
   }catch(e){
     if(id!==epoch)return
     if(e.message==='LOCKED')expired()
-    else if(info.textContent==='오늘 로그인 확인 중…')info.textContent=reason
+    else if(info.textContent==='로그인 확인 중…')info.textContent=reason
     else {daily.check.disabled=true;daily.check.parentElement.hidden=true}
   }finally{if(id===epoch)state(false)}
 }
@@ -261,7 +268,7 @@ install.onclick=async()=>{
   try{await event.prompt();if((await event.userChoice).outcome!=='accepted')showHelp(true)}catch{showHelp(true)}
 }
 window.addEventListener('appinstalled',()=>{install.hidden=true;invitation=null;showHelp(false)})
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>console.warn('앱 설치 준비 실패'))
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).catch(()=>console.warn('앱 설치 준비 실패'))
 })()
 </script>
 </body></html>
